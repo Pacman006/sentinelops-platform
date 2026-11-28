@@ -1,0 +1,43 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: sentinelops
+  labels:
+    app: sentinelops
+spec:
+  replicas: {{ .Values.replicaCount | default 2 }}
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app: sentinelops
+  template:
+    metadata:
+      labels:
+        app: sentinelops
+    spec:
+      containers:
+        - name: sentinelops
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy | default "IfNotPresent" }}
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: sentinelops-secret
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+  strategy:
+    canary:
+      steps:
+        - setWeight: 50
+        - pause: {}
