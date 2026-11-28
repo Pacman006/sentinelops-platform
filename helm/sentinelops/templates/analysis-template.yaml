@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: sentinelops-success-rate
+spec:
+  metrics:
+    - name: success-rate
+      interval: 20s
+      count: 3
+      successCondition: result[0] >= 0.95
+      failureLimit: 1
+      provider:
+        prometheus:
+          address: http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090
+          query: |
+            (
+              sum(rate(sentinelops_requests_total{status!~"5.."}[2m]))
+              /
+              sum(rate(sentinelops_requests_total[2m]))
+            ) or vector(1)
