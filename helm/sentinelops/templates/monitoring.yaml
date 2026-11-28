@@ -1,3 +1,4 @@
+{{- if .Values.monitoring.enabled }}
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
@@ -30,3 +31,5 @@ spec:
             severity: critical
           annotations:
             summary: "SentinelOps is returning HTTP 500 errors"
+
+{{- end }}
