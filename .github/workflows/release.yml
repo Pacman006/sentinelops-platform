@@ -7,16 +7,30 @@ on:
 
 jobs:
   update-gitops:
-    if: ${{ github.event.workflow_run.conclusion == 'success' && secrets.GITOPS_TOKEN != '' }}
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
+      - name: Check if GITOPS_TOKEN is configured
+        id: check_token
+        env:
+          GITOPS_TOKEN: ${{ secrets.GITOPS_TOKEN }}
+        run: |
+          if [ -n "$GITOPS_TOKEN" ]; then
+            echo "configured=true" >> $GITHUB_OUTPUT
+          else
+            echo "configured=false" >> $GITHUB_OUTPUT
+            echo "Skipping GitOps update because GITOPS_TOKEN secret is not set yet."
+          fi
+
       - name: Checkout GitOps Repository
+        if: steps.check_token.outputs.configured == 'true'
         uses: actions/checkout@v4
         with:
           repository: ${{ github.repository_owner }}/sentinelops-gitops
           token: ${{ secrets.GITOPS_TOKEN }}
 
       - name: Update Helm Image Tag
+        if: steps.check_token.outputs.configured == 'true'
         run: |
           SHORT_SHA="${GITHUB_SHA}"
           sed -i "s|tag: .*|tag: \"${SHORT_SHA}\"|" chart/values.yaml
