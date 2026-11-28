@@ -28,7 +28,7 @@ jobs:
       - name: Build Docker Image
         run: docker build -t sentinelops:${{ github.sha }} .
 
-      - name: Trivy Vulnerability Scan
+      - uses: aquasecurity/trivy-action@v0.35.0
         uses: aquasecurity/trivy-action@v0.35.0
         with:
           image-ref: sentinelops:${{ github.sha }}
