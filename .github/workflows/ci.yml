@@ -1,0 +1,57 @@
+name: SentinelOps CI/CD
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+env:
+  AWS_REGION: ap-south-1
+  ECR_REPOSITORY: sentinelops
+
+jobs:
+  build-test-scan:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python & Run Pytest
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install -r app/requirements.txt -r app/requirements-dev.txt
+          PYTHONPATH=. pytest tests/
+
+      - name: Build Docker Image
+        run: docker build -t sentinelops:${{ github.sha }} .
+
+      - name: Trivy Vulnerability Scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: sentinelops:${{ github.sha }}
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+
+      - name: Configure AWS Credentials (OIDC)
+        if: github.ref == 'refs/heads/main' && vars.AWS_ROLE_ARN != ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        if: github.ref == 'refs/heads/main' && vars.AWS_ROLE_ARN != ''
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Push Image to ECR
+        if: github.ref == 'refs/heads/main' && vars.AWS_ROLE_ARN != ''
+        run: |
+          REGISTRY=${{ steps.login-ecr.outputs.registry }}
+          docker tag sentinelops:${{ github.sha }} $REGISTRY/$ECR_REPOSITORY:${{ github.sha }}
+          docker push $REGISTRY/$ECR_REPOSITORY:${{ github.sha }}

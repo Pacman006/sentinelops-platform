@@ -1,0 +1,8 @@
+image:
+  repository: sentinelops
+  tag: "v1"
+  pullPolicy: Never
+canary:
+  enabled: false
+externalSecrets:
+  enabled: false

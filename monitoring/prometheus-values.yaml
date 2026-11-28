@@ -1,0 +1,12 @@
+grafana:
+  enabled: true
+  adminPassword: admin
+alertmanager:
+  enabled: true
+prometheus:
+  prometheusSpec:
+    retention: 2d
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi

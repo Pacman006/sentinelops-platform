@@ -1,0 +1,4 @@
+canary:
+  enabled: true
+externalSecrets:
+  enabled: true

@@ -1,0 +1,32 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: sentinelops-monitor
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchLabels:
+      app: sentinelops
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: sentinelops-alerts
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: sentinelops.rules
+      rules:
+        - alert: SentinelOpsHighErrorRate
+          expr: sum(rate(sentinelops_requests_total{status="500"}[2m])) > 0.05
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "SentinelOps is returning HTTP 500 errors"
